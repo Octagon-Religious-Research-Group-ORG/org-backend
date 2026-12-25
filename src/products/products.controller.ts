@@ -4,36 +4,67 @@ import {
   Get,
   Param,
   Query,
+  Res,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { Throttle } from '@nestjs/throttler';
+import type { Response } from 'express';
 import { readSiteEnv } from '../config/site-env';
+import { PICTURE_THROTTLE } from '../config/throttle';
+import {
+  OFFERING_PICTURE_TYPE,
+  OfferingPicturesService,
+} from './offering-pictures.service';
 import { ProductsService } from './products.service';
-import type { ProductCategory } from './schemas/product.schema';
 
-const CATEGORIES: ProductCategory[] = [
-  'vaporizer-accessories',
-  '3d-printed-parts',
-  'laboratory-tools',
-];
+/** An address always means the same picture, so it may be kept for good. */
+export const OFFERING_PICTURE_CACHE = 'public, max-age=31536000, immutable';
 
 @Controller()
 export class ProductsController {
   constructor(
     private readonly products: ProductsService,
     private readonly config: ConfigService,
+    private readonly pictures: OfferingPicturesService,
   ) {}
 
   @Get('products')
-  findAll(@Query('category') category?: string) {
-    if (category && !CATEGORIES.includes(category as ProductCategory)) {
+  async findAll(@Query('category') category?: unknown) {
+    if (!category) return this.products.findAll();
+    // A query can also arrive as a list or an object: only text is a category.
+    if (
+      typeof category !== 'string' ||
+      !(await this.products.hasCategory(category))
+    ) {
       throw new BadRequestException('Unknown offering category.');
     }
-    return this.products.findAll(category as ProductCategory | undefined);
+    return this.products.findAll(category);
   }
 
   @Get('products/:slug')
   findOne(@Param('slug') slug: string) {
-    return this.products.findBySlug(slug);
+    return this.products.findPublic(slug);
+  }
+
+  @Get('offering-categories')
+  findCategories() {
+    return this.products.findCategories();
+  }
+
+  @Get('offering-pictures/:id')
+  @Throttle({ default: PICTURE_THROTTLE })
+  async picture(@Param('id') id: string, @Res() response: Response) {
+    const data = await this.pictures.read(id);
+    response
+      .status(200)
+      .set({
+        'Content-Type': OFFERING_PICTURE_TYPE,
+        'X-Content-Type-Options': 'nosniff',
+        'Cache-Control': OFFERING_PICTURE_CACHE,
+        // An image tag on the website is a cross-origin load of this server.
+        'Cross-Origin-Resource-Policy': 'cross-origin',
+      })
+      .end(data);
   }
 
   /**

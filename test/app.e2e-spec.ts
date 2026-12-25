@@ -21,6 +21,7 @@ import {
   OrdersController,
 } from '../src/orders/orders.controller';
 import { OrdersService } from '../src/orders/orders.service';
+import { OfferingPicturesService } from '../src/products/offering-pictures.service';
 import { ProductsController } from '../src/products/products.controller';
 import { ProductsService } from '../src/products/products.service';
 import { ProfilesController } from '../src/profiles/profiles.controller';
@@ -49,7 +50,13 @@ describe('ORG API (e2e)', () => {
   };
   const products = {
     findAll: jest.fn().mockResolvedValue([product]),
-    findBySlug: jest.fn().mockResolvedValue(product),
+    findPublic: jest.fn().mockResolvedValue(product),
+    findCategories: jest
+      .fn()
+      .mockResolvedValue([{ slug: 'laboratory-tools', name: 'Laboratory' }]),
+    hasCategory: jest.fn((slug: string) =>
+      Promise.resolve(slug === 'laboratory-tools'),
+    ),
   };
   const profiles = {
     getOrCreate: jest.fn().mockResolvedValue({
@@ -133,6 +140,7 @@ describe('ORG API (e2e)', () => {
       providers: [
         { provide: CartsService, useValue: carts },
         { provide: ProductsService, useValue: products },
+        { provide: OfferingPicturesService, useValue: {} },
         { provide: ProfilesService, useValue: profiles },
         { provide: AdminAccessService, useValue: adminAccess },
         { provide: OrdersService, useValue: orders },

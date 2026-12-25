@@ -1,8 +1,21 @@
+import type { OfferingCategory } from './schemas/offering-category.schema';
 import type { Product } from './schemas/product.schema';
 
+/** The categories the catalogue starts with; admins add and rename the rest. */
+export const INITIAL_CATEGORIES: OfferingCategory[] = [
+  { _id: 'vaporizer-accessories', name: 'Vaporizer accessories', position: 0 },
+  { _id: '3d-printed-parts', name: '3D-printed parts', position: 1 },
+  { _id: 'laboratory-tools', name: 'Laboratory tools', position: 2 },
+];
+
+/**
+ * The offerings the catalogue starts with. Written only where the database
+ * does not hold them yet: once there, the admin page is where they change.
+ */
 export const INITIAL_PRODUCTS: Product[] = [
   {
     slug: 'molecule-model',
+    position: 0,
     name: '3D-Printed Molecule Model',
     category: '3d-printed-parts',
     summary:
@@ -59,6 +72,7 @@ export const INITIAL_PRODUCTS: Product[] = [
   },
   {
     slug: 'capsule-cone',
+    position: 2,
     name: 'Octagonal Capsule Cone',
     category: 'laboratory-tools',
     summary:
@@ -89,6 +103,7 @@ export const INITIAL_PRODUCTS: Product[] = [
   },
   {
     slug: 'petg-drip-tips',
+    position: 6,
     name: 'PETG Drip Tips',
     category: 'vaporizer-accessories',
     summary:
@@ -120,6 +135,7 @@ export const INITIAL_PRODUCTS: Product[] = [
   },
   {
     slug: 'glass-drip-tip',
+    position: 5,
     name: 'Glass Drip Tip',
     category: 'vaporizer-accessories',
     summary:
@@ -148,6 +164,7 @@ export const INITIAL_PRODUCTS: Product[] = [
   },
   {
     slug: '810-plug',
+    position: 4,
     name: '810 Dust Plug',
     category: 'vaporizer-accessories',
     summary:
@@ -169,6 +186,7 @@ export const INITIAL_PRODUCTS: Product[] = [
   },
   {
     slug: 'mesh-template',
+    position: 1,
     name: 'Mesh Template Tool',
     category: 'laboratory-tools',
     summary:
@@ -199,6 +217,7 @@ export const INITIAL_PRODUCTS: Product[] = [
   },
   {
     slug: 'rta-cutting-tool',
+    position: 3,
     name: 'RTA Cutting Tool',
     category: 'laboratory-tools',
     summary:

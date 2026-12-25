@@ -47,10 +47,14 @@ describe('thin HTTP controllers', () => {
     expect(carts.merge).toHaveBeenCalledWith('user_member', 'guest-token');
   });
 
-  it('validates product categories and returns donation configuration', () => {
+  it('validates product categories and returns donation configuration', async () => {
     const products = {
+      hasCategory: jest.fn((slug: string) =>
+        Promise.resolve(slug === 'laboratory-tools'),
+      ),
+      findCategories: jest.fn().mockReturnValue('categories'),
       findAll: jest.fn().mockReturnValue('products'),
-      findBySlug: jest.fn().mockReturnValue('product'),
+      findPublic: jest.fn().mockReturnValue('product'),
     };
     const config = {
       get: jest.fn(() => undefined),
@@ -59,13 +63,24 @@ describe('thin HTTP controllers', () => {
     const controller = new ProductsController(
       products as never,
       config as never,
+      {} as never,
     );
 
-    expect(controller.findAll()).toBe('products');
-    expect(controller.findAll('laboratory-tools')).toBe('products');
-    expect(() => controller.findAll('unknown')).toThrow(BadRequestException);
+    await expect(controller.findAll()).resolves.toBe('products');
+    await expect(controller.findAll('laboratory-tools')).resolves.toBe(
+      'products',
+    );
+    await expect(controller.findAll('unknown')).rejects.toThrow(
+      BadRequestException,
+    );
+    // `?category[$ne]=x` arrives as an object; it must never reach a query.
+    await expect(controller.findAll({ $ne: 'x' })).rejects.toThrow(
+      BadRequestException,
+    );
+    expect(products.findAll).toHaveBeenCalledTimes(2);
     expect(controller.findOne('mesh-tool')).toBe('product');
-    expect(products.findAll).toHaveBeenNthCalledWith(1, undefined);
+    expect(controller.findCategories()).toBe('categories');
+    expect(products.findAll).toHaveBeenNthCalledWith(1);
     expect(products.findAll).toHaveBeenNthCalledWith(2, 'laboratory-tools');
     expect(controller.getDonationConfig()).toEqual({
       currency: 'USD',
@@ -88,7 +103,11 @@ describe('thin HTTP controllers', () => {
           : 'https://paypal.example.test/real-account',
       ),
     };
-    const controller = new ProductsController({} as never, config as never);
+    const controller = new ProductsController(
+      {} as never,
+      config as never,
+      {} as never,
+    );
 
     const donation = controller.getDonationConfig();
 
