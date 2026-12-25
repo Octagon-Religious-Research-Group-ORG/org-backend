@@ -1,8 +1,12 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument } from 'mongoose';
 
-export type ProductCategory =
-  'vaporizer-accessories' | '3d-printed-parts' | 'laboratory-tools';
+/** The `_id` of an offering category; an admin can add and rename them. */
+export type ProductCategory = string;
+
+export const AVAILABILITIES = ['active', 'made-to-order', 'paused'] as const;
+/** `paused` is off the public page: a draft, or not offered for now. */
+export type ProductAvailability = (typeof AVAILABILITIES)[number];
 
 @Schema({ _id: false })
 export class ProductVariant {
@@ -49,10 +53,18 @@ export class Product {
   imageAlt: string;
 
   @Prop({ type: String, default: 'active' })
-  availability: 'active' | 'made-to-order' | 'paused';
+  availability: ProductAvailability;
 
   @Prop({ type: [ProductVariantSchema], required: true })
   variants: ProductVariant[];
+
+  /** Place on the page, lowest first; an admin sets it. */
+  @Prop({ type: Number })
+  position?: number;
+
+  /** Counts admin edits, so two admins cannot overwrite each other unseen. */
+  @Prop({ type: Number })
+  revision?: number;
 
   createdAt?: Date;
   updatedAt?: Date;

@@ -126,6 +126,11 @@ export class OrdersService {
     }
 
     const cartSummary = await this.carts.toResponse(cart);
+    if (cartSummary.unavailableItems.length) {
+      throw new ConflictException(
+        'Something on your docket is no longer offered. Remove it, then record the request again.',
+      );
+    }
     if (!cartSummary.items.length) {
       throw new BadRequestException('Your offering docket is empty.');
     }
