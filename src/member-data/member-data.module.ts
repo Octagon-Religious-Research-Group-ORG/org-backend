@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { MANAGED_SCHEMAS } from '../db/managed-schemas';
 import { ConnectionsModule } from '../connections/connections.module';
+import { EamTrainingModule } from '../eam-training/eam-training.module';
 import { MembersModule } from '../members/members.module';
 import { ModerationModule } from '../moderation/moderation.module';
 import { ClerkWebhookController } from './clerk-webhook.controller';
@@ -30,6 +31,8 @@ import { PageDeletionService } from './page-deletion.service';
     MembersModule,
     // Connection requests end, export and purge with the member (Chunk 18).
     ConnectionsModule,
+    // Training results leave with the export and go with the purge.
+    EamTrainingModule,
     ModerationModule,
     MongooseModule.forFeature([...MANAGED_SCHEMAS]),
   ],
