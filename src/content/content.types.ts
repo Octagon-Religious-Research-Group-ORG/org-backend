@@ -7,9 +7,12 @@ export const WEBSITE_PAGE_IDS = [
   'legal',
   'future',
   'donations',
+  'events',
 ] as const;
 
 export type WebsitePageId = (typeof WEBSITE_PAGE_IDS)[number];
+
+export type ReferencePageId = Exclude<WebsitePageId, 'about' | 'events'>;
 
 export type ReferenceBlockKind = 'lead' | 'heading' | 'paragraph' | 'outline';
 
@@ -23,7 +26,7 @@ export interface ReferenceBlock {
 
 export interface ReferencePageContent {
   kind: 'reference';
-  id: Exclude<WebsitePageId, 'about'>;
+  id: ReferencePageId;
   title: string;
   subtitle: string;
   blocks: ReferenceBlock[];
@@ -65,7 +68,52 @@ export interface AboutPageContent {
   };
 }
 
-export type WebsitePageContent = AboutPageContent | ReferencePageContent;
+/** The drawn marks an administrator can choose from. The site draws them; no file is uploaded. */
+export const EVENT_MARKS = [
+  'vapor',
+  'beneath',
+  'stillness',
+  'circle',
+  'fire',
+  'octagon',
+] as const;
+
+export type EventMark = (typeof EVENT_MARKS)[number];
+
+/**
+ * One gathering on the Events and ceremonies tab. `what`, `who` and `ask` may
+ * be empty: the site then says plainly that ORG's own words go there.
+ */
+export interface EventEntry {
+  id: string;
+  title: string;
+  what: string;
+  who: string;
+  ask: string;
+  linkLabel: string;
+  linkHref: string;
+  hidden: boolean;
+}
+
+/** One kind of gathering: a sub-tab. Its id is also its address on the site. */
+export interface EventKind {
+  id: string;
+  label: string;
+  mark: EventMark;
+  hidden: boolean;
+  entries: EventEntry[];
+}
+
+export interface EventsPageContent {
+  kind: 'events';
+  id: 'events';
+  title: string;
+  subtitle: string;
+  kinds: EventKind[];
+}
+
+export type WebsitePageContent =
+  AboutPageContent | ReferencePageContent | EventsPageContent;
 
 export interface PublishedWebsitePage {
   pageId: WebsitePageId;
