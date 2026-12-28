@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access */
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import type { AuthenticatedRequest } from '../auth/auth.types';
 import { CartsService } from './carts.service';
 
@@ -110,6 +110,7 @@ describe('CartsService', () => {
     ).resolves.toEqual({
       id: '',
       items: [],
+      unavailableItems: [],
       suggestedItemsCents: 0,
       suggestedShippingCents: 0,
       suggestedTotalCents: 0,
@@ -444,5 +445,41 @@ describe('CartsService', () => {
       suggestedShippingCents: 1500,
       suggestedTotalCents: 1500,
     });
+  });
+
+  it('lists a line that is no longer offered apart, and counts it nowhere', async () => {
+    const productService = products(1200);
+    productService.findOrderableVariant.mockRejectedValueOnce(
+      new NotFoundException('paused'),
+    );
+    const service = new CartsService({} as never, productService as never);
+    const line = { variantId: 'standard', quantity: 2 };
+
+    const response = await service.toResponse(
+      cart({
+        items: [
+          { ...line, itemId: 'line-1', productSlug: 'paused-tool' },
+          { ...line, itemId: 'line-2', productSlug: 'mesh-tool' },
+        ],
+      }) as never,
+    );
+
+    expect(response.unavailableItems).toEqual([
+      { itemId: 'line-1', productSlug: 'paused-tool', quantity: 2 },
+    ]);
+    expect(response.items.map((item) => item.itemId)).toEqual(['line-2']);
+    expect(response.suggestedTotalCents).toBe(3900);
+  });
+
+  it('does not take a database failure for an offering that is gone', async () => {
+    const productService = products();
+    productService.findOrderableVariant.mockRejectedValue(new Error('down'));
+    const service = new CartsService({} as never, productService as never);
+
+    await expect(
+      service.toResponse(
+        cart({ items: [{ itemId: 'line-1', quantity: 1 }] }) as never,
+      ),
+    ).rejects.toThrow('down');
   });
 });

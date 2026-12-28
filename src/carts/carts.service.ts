@@ -8,7 +8,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { Model } from 'mongoose';
 import type { AuthenticatedRequest } from '../auth/auth.types';
 import { ProductsService } from '../products/products.service';
-import { Cart, CartDocument } from './schemas/cart.schema';
+import { Cart, CartDocument, CartItem } from './schemas/cart.schema';
 import { SetCartItemDto } from './carts.dto';
 
 const GUEST_CART_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000;
@@ -17,6 +17,7 @@ const GUEST_CART_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000;
 const EMPTY_CART = {
   id: '',
   items: [],
+  unavailableItems: [],
   suggestedItemsCents: 0,
   suggestedShippingCents: 0,
   suggestedTotalCents: 0,
@@ -202,15 +203,52 @@ export class CartsService {
       .exec();
   }
 
+  /**
+   * The offering behind a cart line, or undefined when an admin has since
+   * paused it or removed that option.
+   */
+  private async currentOffering(item: CartItem) {
+    try {
+      return await this.products.findOrderableVariant(
+        item.productSlug,
+        item.variantId,
+      );
+    } catch (error) {
+      if (error instanceof NotFoundException) return undefined;
+      throw error;
+    }
+  }
+
+  /**
+   * A line that can no longer be requested is listed apart, in
+   * `unavailableItems`, so one paused offering does not stop the whole docket
+   * from loading. It is never counted, and an order is refused while one is
+   * there.
+   */
   async toResponse(cart: CartDocument) {
-    const items = await Promise.all(
-      cart.items.map(async (item) => {
-        const { product, variant } = await this.products.findOrderableVariant(
-          item.productSlug,
-          item.variantId,
-        );
-        const unitSuggestedDonationCents = variant.suggestedDonationCents ?? 0;
-        return {
+    const lines = await Promise.all(
+      cart.items.map(async (item) => ({
+        item,
+        current: await this.currentOffering(item),
+      })),
+    );
+    const unavailableItems = lines.flatMap(({ item, current }) =>
+      current
+        ? []
+        : [
+            {
+              itemId: item.itemId,
+              productSlug: item.productSlug,
+              quantity: item.quantity,
+            },
+          ],
+    );
+    const items = lines.flatMap(({ item, current }) => {
+      if (!current) return [];
+      const { product, variant } = current;
+      const unitSuggestedDonationCents = variant.suggestedDonationCents ?? 0;
+      return [
+        {
           itemId: item.itemId,
           productSlug: item.productSlug,
           productName: product.name,
@@ -223,9 +261,9 @@ export class CartsService {
           unitSuggestedDonationCents,
           lineSuggestedDonationCents:
             unitSuggestedDonationCents * item.quantity,
-        };
-      }),
-    );
+        },
+      ];
+    });
     const suggestedItemsCents = items.reduce(
       (total, item) => total + item.lineSuggestedDonationCents,
       0,
@@ -234,6 +272,7 @@ export class CartsService {
     return {
       id: cart.id,
       items,
+      unavailableItems,
       suggestedItemsCents,
       suggestedShippingCents,
       suggestedTotalCents: suggestedItemsCents + suggestedShippingCents,

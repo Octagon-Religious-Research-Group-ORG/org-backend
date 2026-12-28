@@ -52,6 +52,19 @@ export const MODERATION_ACCOUNT_THROTTLE = { ttl: hours(24), limit: 1_000 };
 export const MODERATION_DAILY_LIMIT_CODE = 'MODERATION_DAILY_LIMIT';
 
 /**
+ * Offerings-catalogue changes per admin per day: their own ration, so filling
+ * in the catalogue does not use up the admin's own page edits. Bounds how many
+ * pictures one stolen session could store.
+ */
+export const CATALOG_ACCOUNT_THROTTLE = { ttl: hours(24), limit: 500 };
+
+/** Tells the website a refusal is the daily ration of catalogue changes. */
+export const CATALOG_DAILY_LIMIT_CODE = 'CATALOG_DAILY_LIMIT';
+
+/** Catalogue changes per visitor address per minute, on each route. */
+export const CATALOG_WRITE_THROTTLE = { ttl: seconds(60), limit: 30 };
+
+/**
  * Claim requests (Chunk 11) per account per day, on top of the member-write
  * ration: a member claims one page once, and each request goes to an admin.
  */

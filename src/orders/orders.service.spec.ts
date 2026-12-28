@@ -55,6 +55,7 @@ function cartSummary(items: unknown[] = [{ productSlug: 'mesh-tool' }]) {
       imageUrl: '/mesh.webp',
       ...(item as object),
     })),
+    unavailableItems: [] as unknown[],
     suggestedItemsCents: items.length ? 2400 : 0,
     suggestedShippingCents: items.length ? 1500 : 0,
     suggestedTotalCents: items.length ? 3900 : 0,
@@ -193,6 +194,18 @@ describe('OrdersService.create', () => {
     await expect(
       serviceOf(deps).create('user_member', 'key-1', {}),
     ).rejects.toThrow('offering docket is empty');
+  });
+
+  it('refuses an order while the docket holds something no longer offered', async () => {
+    const deps = dependencies({
+      summary: { ...cartSummary(), unavailableItems: [{ itemId: 'line-9' }] },
+    });
+
+    await expect(
+      serviceOf(deps).create('user_member', 'key-1', {}),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(deps.model.create).not.toHaveBeenCalled();
+    expect(deps.carts.clearUserCart).not.toHaveBeenCalled();
   });
 
   it('snapshots the profile and cart, clears the cart, and sends email', async () => {

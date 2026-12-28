@@ -99,6 +99,32 @@ Mongoose schema declarations, and static seed data are verified by builds,
 validation tests, schema tests, and the API E2E suite rather than counted in the
 unit coverage denominator.
 
+## Offerings catalogue
+
+Admins edit the catalogue on the website, at `/admin/offerings`. The real
+Clerk admin role opens it (`AdminRoleGuard`), never a token claim. Every change
+is in the moderation log, and there is a daily ration per account
+(`CATALOG_ACCOUNT_THROTTLE`).
+
+- **The database is the source.** `src/products/catalog.ts` only fills in
+  what is missing when the server starts. Before this, each start wrote the
+  file over the database; a change to the file no longer reaches an offering
+  that is already stored. A server still running the older code against the
+  same database puts the seven starting offerings back at every start.
+- **Nothing is deleted.** A paused offering is off the public page and cannot
+  be requested. A new one starts paused on the form.
+- **Dockets.** When an offering is paused, or one of its options is removed,
+  the lines that hold it move to `unavailableItems` in the cart's answer, and
+  an order is refused until the member removes them. An order already made
+  keeps its own copy of the names and amounts.
+- **Categories** are in `offeringcategories`. The `_id` never changes, so
+  a rename moves nothing.
+- **Pictures** are in `offeringpictures`, inside the database: re-encoded to
+  WebP, at most 1600 px, metadata removed, from an upload of at most 5 MB.
+  They are never removed, because orders point at them.
+
+No new environment variable, and no index beyond each `_id`.
+
 ## Member email notifications
 
 Members get a **daily digest** of new activity (comments and replies, suggested
