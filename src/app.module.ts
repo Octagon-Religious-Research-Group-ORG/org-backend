@@ -22,6 +22,7 @@ import { SearchModule } from './search/search.module';
 import { AnchoringModule } from './anchoring/anchoring.module';
 import { MemberDataModule } from './member-data/member-data.module';
 import { ConnectionsModule } from './connections/connections.module';
+import { EamTrainingModule } from './eam-training/eam-training.module';
 
 @Module({
   imports: [
@@ -53,6 +54,7 @@ import { ConnectionsModule } from './connections/connections.module';
     AnchoringModule,
     MemberDataModule,
     ConnectionsModule,
+    EamTrainingModule,
     DbModule,
   ],
   controllers: [AppController],

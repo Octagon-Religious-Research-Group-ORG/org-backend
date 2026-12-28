@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { Model, QueryFilter, Types } from 'mongoose';
 import {
@@ -33,6 +33,7 @@ import {
   VERSION_PROJECTION,
 } from '../anchoring/version-records';
 import { ConnectionRecords } from '../connections/connection-records.service';
+import { EamRecordsService } from '../eam-training/eam-records.service';
 import { titleBlockId } from '../members/editable-fields';
 import { PictureStore } from '../members/picture-store.service';
 import { PERSON_DETAIL_KEYS } from '../moderation/log-details';
@@ -295,6 +296,8 @@ export class MemberPurgeService {
     @InjectModel(UserWriteGate.name)
     private readonly gateModel: Model<UserWriteGateDocument>,
     private readonly connections: ConnectionRecords,
+    /** Training results and status; `Optional` for the specs only. */
+    @Optional() private readonly eam?: EamRecordsService,
   ) {}
 
   private duePages(now: Date) {
@@ -747,6 +750,7 @@ export class MemberPurgeService {
     await this.contactsModel.deleteMany({ userId }).exec();
     await this.prefsModel.deleteMany({ userId }).exec();
     await this.connections.purgeForAccount(userId);
+    await this.eam?.purgeForAccount(userId);
     await this.queueModel
       .deleteMany({ $or: [{ userId }, { actorUserId: userId }] })
       .exec();

@@ -1222,6 +1222,43 @@ checks it is an index scan); `connectionblocks
 {blockerUserId, blockedUserId}` (unique) and `{blockedUserId}`;
 `connectionsettings {userId}` (unique).
 
+## EaM training and test
+
+The step after "Request EaM" (Chunk 12): lessons, a test with a pass mark, and
+the "Entheogen-approved" status. `src/eam-training/`. **Shipped off, with a
+sample that teaches nothing.** The training and its questions are ORG's own
+to write, after its own medical and legal review.
+
+| Route | Who | What |
+|---|---|---|
+| `GET /me/eam-training` | signed in | `{open: false}` while off; else lessons, questions without the right answers, tests left, own status |
+| `GET /me/eam-training/status` | signed in | `{approved, state?, passedAt?, decidedAt?}`: what a member gate reads |
+| `POST /me/eam-training/attempts` `{version, answers}` | member with an approved page | marks a finished test; three in 24 hours |
+| `GET /admin/eam-training` | admin | the draft, right answers included, and what stops its publication |
+| `PUT /admin/eam-training/draft/lessons`, `/questions`, `/pass-percent` | admin | save one lesson, one question, the pass mark |
+| `DELETE /admin/eam-training/draft/:kind/:id`, `POST …/move` | admin | take one off the draft, or move it |
+| `POST /admin/eam-training/publish`, `PUT …/open` `{open}` | admin | freeze the draft as the next version; the switch |
+| `GET /admin/eam-training/members?state=&page=` | admin | who passed, who holds the status |
+| `POST /admin/eam-training/members/:id/approve`, `…/withdraw` `{reason}` | admin | the decision, never on one's own record |
+
+- **The sample cannot go out.** Any text holding `[SAMPLE]` stops publication,
+  and the switch needs a published version.
+- **A pass is not the status.** It waits for an admin. `approved` is true only
+  while that confirmation stands and the member's page is approved.
+- **Nothing reads the status.** No page, product or order is opened or closed
+  by it. `EamRecordsService.isApproved(viewer)` is there for a gate, when ORG
+  decides on one.
+- **What is kept:** the result of each test and the version it was on; never
+  which answers were given. Seen by the member and the admins only; it is on
+  no member page, directory card or search result. It is in "Download my
+  data", and the account purge removes it. "Delete my page" alone leaves it.
+- Decisions, publications, the switch and draft edits are in the moderation
+  log (who and when; for an edit, not the text).
+- The status is not anchored, and no email tells the admins that someone
+  passed: they see it in the dashboard.
+- `npm run db:indexes` creates `eamattempts {userId, at}`, `eamrecords
+  {userId}` (unique) and `{state, passedAt}`.
+
 ## Heroku deployment
 
 The repository includes a `Procfile` that starts the compiled application with

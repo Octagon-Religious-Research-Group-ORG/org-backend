@@ -270,7 +270,13 @@
       "connections/connection-lookups.service.ts",
       "connections/connection-views.service.ts",
       "connections/connection-expiry.scheduler.ts",
-      "connections/connections.controller.ts"
+      "connections/connections.controller.ts",
+      "eam-training/sample-course.ts",
+      "eam-training/course-rules.ts",
+      "eam-training/eam-course.service.ts",
+      "eam-training/eam-records.service.ts",
+      "eam-training/eam-holders.service.ts",
+      "eam-training/eam-training.controller.ts"
     ],
     "coverageThreshold": {
       "global": {

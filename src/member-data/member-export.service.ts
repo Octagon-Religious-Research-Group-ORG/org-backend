@@ -1,7 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { strToU8, zipSync } from 'fflate';
 import { ConnectionRecords } from '../connections/connection-records.service';
+import { EamRecordsService } from '../eam-training/eam-records.service';
 import type { Model, Types } from 'mongoose';
 import {
   type Receipt,
@@ -179,6 +180,8 @@ export class MemberExportService {
     private readonly authors: CommentAuthorsService,
     private readonly pictures: PictureStore,
     private readonly connections: ConnectionRecords,
+    /** Training results and status; `Optional` for the specs only. */
+    @Optional() private readonly eam?: EamRecordsService,
   ) {}
 
   private async many(
@@ -290,6 +293,8 @@ export class MemberExportService {
       // Requests sent and received, connections, and the blocks the member
       // made, never blocks against them (Chunk 18).
       connections: await this.connections.exportFor(userId, viewer),
+      // The member's own test results and status, never which answers.
+      ...(this.eam ? { eamTraining: await this.eam.exportFor(userId) } : {}),
       receipts: {
         included: receipts.map((entry) => entry.name),
         ...(jobs.length > MAX_EXPORT_RECEIPTS
