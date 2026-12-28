@@ -1,4 +1,5 @@
 import type { WebsitePageContent } from './content.types';
+import { INITIAL_EVENTS_PAGE } from './initial-events';
 
 // Generated from org-website's existing page content. Keep insert-only seeding
 // in ContentService so later admin publications are never overwritten.
@@ -5351,4 +5352,5 @@ export const INITIAL_WEBSITE_PAGES: WebsitePageContent[] = [
       },
     ],
   },
+  INITIAL_EVENTS_PAGE,
 ];

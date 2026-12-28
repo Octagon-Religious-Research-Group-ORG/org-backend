@@ -6,6 +6,7 @@ import type {
   AdminWebsitePage,
   ContentRevision,
   PublishedWebsitePage,
+  WebsitePageContent,
   WebsitePageSummary,
 } from './content.types';
 
@@ -15,8 +16,22 @@ export function toPublicWebsitePage(
   return {
     pageId: page.pageId,
     revision: page.published.revision,
-    content: page.published.content,
+    content: withoutHidden(page.published.content),
     publishedAt: toIso(page.published.publishedAt),
+  };
+}
+
+/** What an administrator hid stays in the workbench; it never leaves by the public address. */
+function withoutHidden(content: WebsitePageContent): WebsitePageContent {
+  if (content.kind !== 'events') return content;
+  return {
+    ...content,
+    kinds: content.kinds
+      .filter((eventKind) => !eventKind.hidden)
+      .map((eventKind) => ({
+        ...eventKind,
+        entries: eventKind.entries.filter((entry) => !entry.hidden),
+      })),
   };
 }
 

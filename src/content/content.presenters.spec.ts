@@ -5,6 +5,8 @@ import {
   toWebsitePageSummary,
 } from './content.presenters';
 import { INITIAL_WEBSITE_PAGES } from './initial-content';
+import { INITIAL_EVENTS_PAGE } from './initial-events';
+import type { EventsPageContent } from './content.types';
 
 const page: StoredWebsitePage = {
   pageId: 'community',
@@ -78,5 +80,25 @@ describe('content presenters', () => {
       draft: null,
       history: [],
     });
+  });
+
+  it('keeps hidden kinds and entries out of the public page only', () => {
+    const content = structuredClone(INITIAL_EVENTS_PAGE);
+    content.kinds[0].entries[1].hidden = true;
+    content.kinds[1].hidden = true;
+    const events: StoredWebsitePage = {
+      pageId: 'events',
+      published: { ...page.published, content },
+    };
+
+    const visible = toPublicWebsitePage(events).content as EventsPageContent;
+    expect(visible.kinds.map((eventKind) => eventKind.id)).toEqual([
+      'vapor',
+      'sober',
+    ]);
+    expect(visible.kinds[0].entries.map((entry) => entry.id)).toEqual([
+      'vapor-monthly-meditation',
+    ]);
+    expect(toAdminWebsitePage(events).published.content).toEqual(content);
   });
 });

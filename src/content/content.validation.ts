@@ -1,7 +1,11 @@
 import { BadRequestException } from '@nestjs/common';
 import {
+  EVENT_MARKS,
   WEBSITE_PAGE_IDS,
   type AboutOutlineNode,
+  type EventEntry,
+  type EventMark,
+  type ReferencePageId,
   type WebsitePageContent,
   type WebsitePageId,
 } from './content.types';
@@ -9,6 +13,8 @@ import {
 const MAX_PAGE_CHARACTERS = 250_000;
 const MAX_BLOCKS = 2_000;
 const MAX_OUTLINE_DEPTH = 10;
+const MAX_EVENT_KINDS = 20;
+const MAX_EVENT_ENTRIES = 50;
 const ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,119}$/;
 const ROMAN_PATTERN = /^[IVXLCDM]{1,16}$/;
 const MARKER_PATTERN = /^.{1,16}$/u;
@@ -78,6 +84,21 @@ function pageTextLength(content: WebsitePageContent): number {
     values.push(content.title, content.subtitle);
     for (const block of content.blocks) {
       values.push(block.text, block.marker ?? '');
+    }
+  } else if (content.kind === 'events') {
+    values.push(content.title, content.subtitle);
+    for (const eventKind of content.kinds) {
+      values.push(eventKind.label);
+      for (const entry of eventKind.entries) {
+        values.push(
+          entry.title,
+          entry.what,
+          entry.who,
+          entry.ask,
+          entry.linkLabel,
+          entry.linkHref,
+        );
+      }
     }
   } else {
     values.push(
@@ -203,7 +224,7 @@ function validateAbout(input: RecordValue): WebsitePageContent {
 
 function validateReference(
   input: RecordValue,
-  pageId: Exclude<WebsitePageId, 'about'>,
+  pageId: ReferencePageId,
 ): WebsitePageContent {
   if (input.id !== pageId) {
     fail(`Content page ID must match "${pageId}".`);
@@ -260,6 +281,77 @@ function validateReference(
   };
 }
 
+function flag(value: unknown, label: string): boolean {
+  if (typeof value !== 'boolean') fail(`${label} must be true or false.`);
+  return value;
+}
+
+function validateEventEntry(
+  value: unknown,
+  ids: Set<string>,
+  label: string,
+): EventEntry {
+  const input = record(value, label);
+  const id = identifier(input.id, `${label} ID`);
+  validateUniqueId(id, ids);
+  const linkLabel = text(input.linkLabel, `${label} link text`, 120, true);
+  const linkHref = text(input.linkHref, `${label} link`, 2_000, true);
+  if (linkHref && !HTTP_URL_PATTERN.test(linkHref)) {
+    fail(`${label} link must be HTTP or HTTPS.`);
+  }
+  return {
+    id,
+    title: text(input.title, `${label} title`, 200),
+    what: text(input.what, `${label} "What it is"`, 12_000, true),
+    who: text(input.who, `${label} "Who it is for"`, 12_000, true),
+    ask: text(input.ask, `${label} "How to ask"`, 12_000, true),
+    linkLabel,
+    linkHref,
+    hidden: flag(input.hidden, `${label} hidden setting`),
+  };
+}
+
+function validateEvents(input: RecordValue): WebsitePageContent {
+  if (input.id !== 'events') {
+    fail('Events content must use the "events" page ID.');
+  }
+  const ids = new Set<string>();
+  const kinds = array(input.kinds, 'Kinds of gathering');
+  if (kinds.length < 1 || kinds.length > MAX_EVENT_KINDS) {
+    fail(
+      `Events page must contain between 1 and ${MAX_EVENT_KINDS} kinds of gathering.`,
+    );
+  }
+  return {
+    kind: 'events',
+    id: 'events',
+    title: text(input.title, 'Page title', 120),
+    subtitle: text(input.subtitle, 'Page subtitle', 500),
+    kinds: kinds.map((value, index) => {
+      const label = `Sub-tab ${index + 1}`;
+      const eventKind = record(value, label);
+      const id = identifier(eventKind.id, `${label} ID`);
+      validateUniqueId(id, ids);
+      if (!(EVENT_MARKS as readonly unknown[]).includes(eventKind.mark)) {
+        fail(`${label} has an unknown mark.`);
+      }
+      const entries = array(eventKind.entries, `${label} entries`);
+      if (entries.length > MAX_EVENT_ENTRIES) {
+        fail(`${label} may contain at most ${MAX_EVENT_ENTRIES} entries.`);
+      }
+      return {
+        id,
+        label: text(eventKind.label, `${label} name`, 80),
+        mark: eventKind.mark as EventMark,
+        hidden: flag(eventKind.hidden, `${label} hidden setting`),
+        entries: entries.map((entry, entryIndex) =>
+          validateEventEntry(entry, ids, `${label}, entry ${entryIndex + 1}`),
+        ),
+      };
+    }),
+  };
+}
+
 export function parseWebsitePageId(value: string): WebsitePageId {
   if (!(WEBSITE_PAGE_IDS as readonly string[]).includes(value)) {
     fail('Unknown website page.');
@@ -275,7 +367,9 @@ export function validateWebsitePageContent(
   const normalized =
     pageId === 'about'
       ? validateAbout(input)
-      : validateReference(input, pageId);
+      : pageId === 'events'
+        ? validateEvents(input)
+        : validateReference(input, pageId);
   if (pageTextLength(normalized) > MAX_PAGE_CHARACTERS) {
     fail(`Page content may contain at most ${MAX_PAGE_CHARACTERS} characters.`);
   }

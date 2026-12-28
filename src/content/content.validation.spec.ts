@@ -1,5 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { INITIAL_WEBSITE_PAGES } from './initial-content';
+import { INITIAL_EVENTS_PAGE } from './initial-events';
 import {
   parseWebsitePageId,
   validateWebsitePageContent,
@@ -270,5 +271,94 @@ describe('website content validation', () => {
     expect(() => validateWebsitePageContent('community', page)).toThrow(
       'Page content may contain at most 250000 characters.',
     );
+  });
+});
+
+describe('events page validation', () => {
+  // Loose on purpose: each case below breaks one field the way a bad request would.
+  function eventsPage() {
+    return structuredClone(INITIAL_EVENTS_PAGE) as unknown as {
+      id: string;
+      kinds: Array<
+        Record<string, unknown> & { entries: Array<Record<string, unknown>> }
+      >;
+    };
+  }
+  const validate = (value: unknown) =>
+    validateWebsitePageContent('events', value);
+
+  it('keeps empty places, an added kind and the order it was given', () => {
+    const page = eventsPage();
+    page.kinds.unshift({
+      id: 'fireside',
+      label: 'Fireside',
+      mark: 'fire',
+      hidden: true,
+      entries: [],
+    });
+    expect(validate(page)).toEqual(page);
+  });
+
+  it('drops fields it does not know', () => {
+    const page = eventsPage();
+    page.kinds[0].entries[0].script = 'x';
+    expect(validate(page)).toEqual(INITIAL_EVENTS_PAGE);
+  });
+
+  it('accepts an entry with a web link', () => {
+    const page = eventsPage();
+    page.kinds[0].entries[0].linkLabel = 'Ask';
+    page.kinds[0].entries[0].linkHref = 'https://example.org/ask';
+    expect(validate(page)).toEqual(page);
+  });
+
+  it.each<[string, (page: ReturnType<typeof eventsPage>) => void]>([
+    ['another page ID', (page) => (page.id = 'community')],
+    ['no kinds', (page) => (page.kinds = [])],
+    [
+      'too many kinds',
+      (page) => (page.kinds = Array.from({ length: 21 }, () => page.kinds[0])),
+    ],
+    ['an unknown mark', (page) => (page.kinds[0].mark = 'photo')],
+    ['a nameless kind', (page) => (page.kinds[0].label = ' ')],
+    ['a kind ID used twice', (page) => (page.kinds[1].id = 'vapor')],
+    [
+      'an entry ID used twice',
+      (page) => (page.kinds[1].entries[0].id = 'vapor-in-person'),
+    ],
+    [
+      'too many entries',
+      (page) =>
+        (page.kinds[0].entries = Array.from(
+          { length: 51 },
+          () => page.kinds[0].entries[0],
+        )),
+    ],
+    [
+      'a hidden setting that is not true or false',
+      (page) => (page.kinds[0].entries[0].hidden = 'no'),
+    ],
+    [
+      'an entry link that is not a web address',
+      (page) => (page.kinds[0].entries[0].linkHref = 'javascript:alert(1)'),
+    ],
+    [
+      'a link inside the text that is not a web address',
+      (page) => (page.kinds[0].entries[0].ask = '[Ask](javascript:alert)'),
+    ],
+  ])('refuses %s', (_name, breakIt) => {
+    const page = eventsPage();
+    breakIt(page);
+    expect(() => validate(page)).toThrow(BadRequestException);
+  });
+
+  it('counts the events text towards the page limit', () => {
+    const page = eventsPage();
+    page.kinds[0].entries = Array.from({ length: 21 }, (_, index) => ({
+      ...page.kinds[0].entries[0],
+      id: `long-${index}`,
+      what: 'a'.repeat(12_000),
+    }));
+    expect(() => validate(page)).toThrow('Page content may contain at most');
   });
 });
