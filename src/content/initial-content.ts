@@ -1220,7 +1220,7 @@ export const INITIAL_WEBSITE_PAGES: WebsitePageContent[] = [
         kind: 'outline',
         marker: 'J.',
         depth: 1,
-        text: 'Lauren Stalemate [How To Join?](https://forms.gle/UGyPvcKs6sC2xBGq8) To join, you will need to fill out a form. Choose either a Public Membership (like above), a Private Membership, or the ability to leave Anonymous Posts, even without an official membership. [Telegram @Tripp_ORG](https://t.me/Tripp_ORG) or [Signal @Tripp_ORG.99](https://signal.group/#CjQKIGm_Gsu9Lp9V6c_CN2AUuxSZWDRoIXqCTqdxzOmkoLPGEhDbF-_FCaSutuy3paRe9sUX) with your preferred name, and I will make a copy of the sample document (above) for you to fill out. In this document, you will find the link to a [Telegram group chat](https://t.me/+ccL8NUffhuU0ZGJh) where you can connect with the majority of our public and private members, as well as other potential members.',
+        text: 'Lauren Stalemate How To Join? To join, you will need to fill out a form. Choose either a Public Membership (like above), a Private Membership, or the ability to leave Anonymous Posts, even without an official membership. [Telegram @Tripp_ORG](https://t.me/Tripp_ORG) or [Signal @Tripp_ORG.99](https://signal.group/#CjQKIGm_Gsu9Lp9V6c_CN2AUuxSZWDRoIXqCTqdxzOmkoLPGEhDbF-_FCaSutuy3paRe9sUX) with your preferred name, and I will make a copy of the sample document (above) for you to fill out. In this document, you will find the link to a [Telegram group chat](https://t.me/+ccL8NUffhuU0ZGJh) where you can connect with the majority of our public and private members, as well as other potential members.',
       },
       {
         id: 'community-block-0043',
@@ -1279,7 +1279,7 @@ export const INITIAL_WEBSITE_PAGES: WebsitePageContent[] = [
         kind: 'outline',
         marker: 'a)',
         depth: 3,
-        text: 'Entheo Community Membership Application',
+        text: '[Entheo Community Membership Application](https://forms.gle/UGyPvcKs6sC2xBGq8)',
       },
       {
         id: 'community-block-0052',
