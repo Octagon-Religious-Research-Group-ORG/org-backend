@@ -3,7 +3,7 @@
 // request emails are digest-only (`IMMEDIATE_CATEGORIES`), so this guards the
 // dispatcher for any re-pointed row; the test drives it with a stand-in.
 import { deliveryFor, DEFAULT_PREFS } from './notification-kinds';
-import { harness } from './notifications-harness.mocks-spec';
+import { harness, NOW } from './notifications-harness.mocks-spec';
 
 describe('the dispatcher and a re-pointed row', () => {
   it('connection request emails never go through it', () => {
@@ -30,7 +30,7 @@ describe('the dispatcher and a re-pointed row', () => {
       return Promise.resolve(undefined);
     });
     // The same pass takes it again and sends it, about the new refs.
-    await h.dispatcher.tick();
+    await h.dispatcher.tick(NOW);
     expect(h.mail.sendNotice).toHaveBeenCalledTimes(1);
     expect(h.queue.docs[0]).toMatchObject({
       status: 'sent',
