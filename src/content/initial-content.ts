@@ -1213,14 +1213,12 @@ export const INITIAL_WEBSITE_PAGES: WebsitePageContent[] = [
         kind: 'outline',
         marker: 'B.',
         depth: 1,
-        text: 'The repetitive motions, intentions, and prayers that go into these rituals are deeply spiritual, and members should be allowed to take part in each step of the synthesis, extraction, or cultivation, as well as to pray over (and bless) each step. Members: Tripp Rachel Emily (Em) Chris Leo',
+        text: 'The repetitive motions, intentions, and prayers that go into these rituals are deeply spiritual, and members should be allowed to take part in each step of the synthesis, extraction, or cultivation, as well as to pray over (and bless) each step. Members: Tripp Rachel Emily (Em) Chris Leo J. Lauren Stalemate',
       },
       {
         id: 'community-block-0042',
-        kind: 'outline',
-        marker: 'J.',
-        depth: 1,
-        text: 'Lauren Stalemate [How To Join?](https://forms.gle/UGyPvcKs6sC2xBGq8) To join, you will need to fill out a form. Choose either a Public Membership (like above), a Private Membership, or the ability to leave Anonymous Posts, even without an official membership. [Telegram @Tripp_ORG](https://t.me/Tripp_ORG) or [Signal @Tripp_ORG.99](https://signal.group/#CjQKIGm_Gsu9Lp9V6c_CN2AUuxSZWDRoIXqCTqdxzOmkoLPGEhDbF-_FCaSutuy3paRe9sUX) with your preferred name, and I will make a copy of the sample document (above) for you to fill out. In this document, you will find the link to a [Telegram group chat](https://t.me/+ccL8NUffhuU0ZGJh) where you can connect with the majority of our public and private members, as well as other potential members.',
+        kind: 'heading',
+        text: 'How To Join? See [Membership](https://www.icloud.com/pages/051s7hMIDB_LNvP2CEYUZfkew#Membership). In this document, you will find the link to all of our Telegram group chats where you can connect with the majority of our public and private members, as well as other potential members. This includes our Member-only Voting. Anonymous Posts: not an official membership. Both of these processes will become much simpler as it moves to a website (and later an app), but thanks to all who have dealt with the hassle of joining ORG with our current system.',
       },
       {
         id: 'community-block-0043',
@@ -1279,7 +1277,7 @@ export const INITIAL_WEBSITE_PAGES: WebsitePageContent[] = [
         kind: 'outline',
         marker: 'a)',
         depth: 3,
-        text: 'Entheo Community Membership Application',
+        text: '[Entheo Community Membership Application](https://forms.gle/UGyPvcKs6sC2xBGq8)',
       },
       {
         id: 'community-block-0052',
